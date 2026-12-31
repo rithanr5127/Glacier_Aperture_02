@@ -1,33 +1,33 @@
 # GLACIER APERTURE
 
-A complete 2D HTML5 Canvas platformer built with vanilla HTML, CSS, and JavaScript—no external libraries or build steps required.
+An atmospheric 2D Arctic platformer built with vanilla HTML5 Canvas, CSS3, and JavaScript—no external dependencies or build tools required.
 
-## Files
+## Project Files
 
-- `index.html` — Game shell, Canvas element, HUD, overlays, and touch controls.
-- `style.css` — Responsive 16:9 viewport scaling, glacial UI theme, and overlay/HUD styling.
-- `game.js` — Platformer engine, physics, 3 sectors, enemies, hazards, particles, and Web Audio SFX.
-- `README.md` — Project documentation.
+- `index.html` — Game shell, Canvas, HUD, Home/Profile landing page, Level Select, Achievements, Settings, Pause, Victory, Game Over, and Touch Controls.
+- `style.css` — Responsive 16:9 viewport scaling, Arctic glassmorphic UI, and mobile/tablet layout.
+- `game.js` — Complete 2D platformer engine, Iris-Focus silhouette capture system, 5 configuration-driven levels, physics, audio, achievements, and `localStorage` persistence.
+- `README.md` — Documentation.
 
 ## Controls
 
-| Action | Keys |
-| :--- | :--- |
-| Move | `A` / `D` or `←` / `→` |
-| Jump / Double Jump | `W` / `Space` / `↑` |
-| Aperture Dash | `Shift` / `K` |
-| Pause / Resume | `P` / `Esc` |
-| Mute / Unmute | `M` |
+| Action | Keyboard / Mouse | Touch |
+| :--- | :--- | :--- |
+| Move | `A` / `D` or `←` / `→` | `◀` / `▶` |
+| Jump / Double Jump | `W` / `Space` / `↑` | `▲` |
+| Iris-Focus Capture | `E` / `F` / `Click` | `◎` |
+| Aperture Dash | `Shift` / `K` | `⚡` |
+| Pause / Resume | `P` / `Esc` | `⏸` |
+| Mute / Unmute | `M` | `🔊` |
 
-On touch-enabled devices, on-screen controls appear automatically during gameplay.
+## Five-Level Expedition
 
-## Gameplay & Mechanics
-
-- **Solid & Ice Platforms**: Ice shelves have low friction, preserving horizontal momentum.
-- **Moving & Crumbling Platforms**: Moving platforms oscillate smoothly; crumbling platforms break shortly after landing and respawn after a brief delay.
-- **Aperture Dash**: Grants a burst of horizontal speed with brief invulnerability and afterimage trails.
-- **Cryo-Crystals & Extraction Portal**: Collect crystals for bonus score and reach the glowing Extraction Portal to advance through all 3 sectors.
+1. **Level 1 – FROSTBOUND RIDGE** (`Tutorial`): Zero obstacles, spacious platforms, and guided Iris-Focus capture mechanics.
+2. **Level 2 – SHIVER PASS** (`Easy`): One obstacle type — three-second trailing shadow.
+3. **Level 3 – CRYSTAL VEIL** (`Easy–Medium`): One obstacle type — rotating crystal barriers.
+4. **Level 4 – FROSTFALL ABYSS** (`Medium`): Two obstacle types — three-second trailing shadow and falling icicles.
+5. **Level 5 – AURORA CROWN** (`Medium–Hard`): Two obstacle types — three-second trailing shadow and rotating ice gates.
 
 ## Running Locally
 
-Open `index.html` directly in any modern web browser.
+Open `index.html` directly in any modern desktop, laptop, tablet, or mobile browser.

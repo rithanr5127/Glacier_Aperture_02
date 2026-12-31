@@ -658,6 +658,7 @@
     irisCooldown: 0,
     damageFlash: 0,
     entryFade: 0,
+    checkpoint: null,
     captureRings: [],
     level: null,
     platforms: [],
@@ -738,6 +739,7 @@
     state.levelIndex = index;
     state.level = def;
     state.levelTime = 0;
+    state.checkpoint = null;
     state.shadowHistory = [];
     state.shadowPos = null;
     state.irisFlash = 0;
@@ -766,7 +768,7 @@
   }
 
   function respawnPlayer(resetCamera = false) {
-    const sp = state.level.spawn;
+    const sp = (!resetCamera && state.checkpoint) ? state.checkpoint : state.level.spawn;
     player.x = sp.x;
     player.y = sp.y;
     player.vx = 0;
@@ -952,6 +954,9 @@
       if (dist <= 75) {
         s.captured = true;
         capturedAny = true;
+        if (state.level.id === 5) {
+          state.checkpoint = { x: s.x - player.w / 2, y: s.y - player.h / 2 };
+        }
         state.score += 250;
         progression.data.totalCaptures += 1;
         progression.save();

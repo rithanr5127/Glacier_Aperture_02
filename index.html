@@ -55,8 +55,10 @@
           <div class="control-item"><kbd>Shift</kbd> / <kbd>K</kbd><span>Aperture Dash</span></div>
           <div class="control-item"><kbd>P</kbd> / <kbd>Esc</kbd><span>Pause</span></div>
         </div>
+        <div id="sector-select" class="sector-select"></div>
         <div class="btn-row">
           <button id="btn-start" class="primary-btn">ENTER GLACIER</button>
+          <button id="btn-reset-save" class="secondary-btn">RESET SAVE</button>
         </div>
       </div>
     </div>
@@ -108,6 +110,15 @@
         <div class="btn-row">
           <button id="btn-play-again" class="primary-btn">PLAY AGAIN</button>
         </div>
+      </div>
+    </div>
+
+    <!-- Achievement Toast -->
+    <div id="achievement-toast" class="achievement-toast hidden" aria-live="polite">
+      <span class="ach-icon">🏆</span>
+      <div>
+        <div class="ach-label">ACHIEVEMENT UNLOCKED</div>
+        <div id="ach-title" class="ach-title"></div>
       </div>
     </div>
 

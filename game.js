@@ -11,6 +11,15 @@
   };
 
   const PROGRESSION_KEY = "glacier_aperture_progression_v1";
+  const ACHIEVEMENTS_KEY = "glacier_aperture_achievements_v1";
+
+  const ACHIEVEMENT_DEFS = {
+    first_crystal: "Cryo Collector — First Crystal",
+    dash_master: "Phase Runner — 5 Aperture Dashes",
+    sector_clear: "Frostline Breached — Sector 1 Cleared",
+    no_hit_clear: "Untouchable — Full Integrity Clear",
+    glacier_conquered: "Aperture Master — All 5 Sectors Cleared"
+  };
 
   // --- Five Independent Configuration-Driven Levels ---
   const LEVEL_CONFIGS = [
@@ -310,6 +319,51 @@
       this.data.bestScores[levelId] = Math.max(this.data.bestScores[levelId] || 0, score);
       this.save();
     }
+
+    reset() {
+      this.data = { unlockedLevel: 1, completedLevels: {}, bestScores: {} };
+      this.save();
+    }
+  }
+
+  // --- Achievement Manager ---
+  class AchievementManager {
+    constructor(onUnlock) {
+      this.onUnlock = onUnlock;
+      this.unlocked = this.load();
+      this.dashCount = 0;
+    }
+
+    load() {
+      try {
+        const raw = localStorage.getItem(ACHIEVEMENTS_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {
+        // Ignore storage errors
+      }
+      return {};
+    }
+
+    save() {
+      try {
+        localStorage.setItem(ACHIEVEMENTS_KEY, JSON.stringify(this.unlocked));
+      } catch (_) {
+        // Ignore storage errors
+      }
+    }
+
+    unlock(id) {
+      if (this.unlocked[id] || !ACHIEVEMENT_DEFS[id]) return;
+      this.unlocked[id] = true;
+      this.save();
+      this.onUnlock(ACHIEVEMENT_DEFS[id]);
+    }
+
+    reset() {
+      this.unlocked = {};
+      this.dashCount = 0;
+      this.save();
+    }
   }
 
   // --- Input Manager ---
@@ -546,8 +600,19 @@
     gameoverStats: document.getElementById("gameover-stats"),
     victory: document.getElementById("overlay-victory"),
     victoryStats: document.getElementById("victory-stats"),
-    touch: document.getElementById("touch-controls")
+    touch: document.getElementById("touch-controls"),
+    sectorSelect: document.getElementById("sector-select"),
+    achToast: document.getElementById("achievement-toast"),
+    achTitle: document.getElementById("ach-title")
   };
+
+  let achTimer = null;
+  const achievements = new AchievementManager((title) => {
+    UI.achTitle.textContent = title;
+    UI.achToast.classList.remove("hidden");
+    clearTimeout(achTimer);
+    achTimer = setTimeout(() => UI.achToast.classList.add("hidden"), 3000);
+  });
 
   const input = new InputManager();
   const sfx = new SoundEngine();
@@ -558,6 +623,7 @@
   const state = {
     mode: GAME_STATE.TITLE,
     levelIndex: 0,
+    selectedStartIndex: 0,
     score: 0,
     hearts: 3,
     maxHearts: 3,
@@ -565,6 +631,7 @@
     noticeTimer: 0,
     noticeText: "",
     level: null,
+    checkpoint: null,
     platforms: [],
     crystals: [],
     enemies: [],
@@ -652,13 +719,25 @@
     }));
     particles.clear();
     initSnow(def.environment.snowCount, def.environment.snowSpeedMult);
+
+    // Mid-level checkpoint beacon on nearest solid/ice platform around 50% width
+    const midX = def.width * 0.48;
+    const midPlat = def.platforms.find((p) => (p.type === "solid" || p.type === "ice") && p.x + p.w > midX) || def.platforms[0];
+    state.checkpoint = {
+      x: midPlat.x + midPlat.w * 0.5,
+      y: midPlat.y,
+      activated: false
+    };
+
     respawnPlayer(true);
     showNotice(`${def.name} (${def.difficulty.label}) — ${def.objective.description}`, 3.2);
     updateHUD();
   }
 
   function respawnPlayer(resetCamera = false) {
-    const sp = state.level.spawn;
+    const sp = state.checkpoint && state.checkpoint.activated
+      ? { x: state.checkpoint.x - player.w / 2, y: state.checkpoint.y - player.h - 4 }
+      : state.level.spawn;
     player.x = sp.x;
     player.y = sp.y;
     player.vx = 0;
@@ -691,8 +770,30 @@
     }
   }
 
+  function renderSectorSelect() {
+    if (!UI.sectorSelect) return;
+    UI.sectorSelect.innerHTML = "";
+    LEVEL_CONFIGS.forEach((lvl, idx) => {
+      const unlocked = lvl.id <= progression.data.unlockedLevel;
+      const best = progression.data.bestScores[lvl.id];
+      const btn = document.createElement("button");
+      btn.className = `sector-btn${state.selectedStartIndex === idx ? " active" : ""}`;
+      btn.disabled = !unlocked;
+      btn.innerHTML = `
+        <span class="sector-num">S${lvl.id}${best ? " ★" : ""}</span>
+        <span class="sector-diff">${unlocked ? lvl.difficulty.label : "Locked"}</span>
+      `;
+      btn.addEventListener("click", () => {
+        state.selectedStartIndex = idx;
+        renderSectorSelect();
+      });
+      UI.sectorSelect.appendChild(btn);
+    });
+  }
+
   function setMode(newMode) {
     state.mode = newMode;
+    if (newMode === GAME_STATE.TITLE) renderSectorSelect();
     UI.title.classList.toggle("hidden", newMode !== GAME_STATE.TITLE);
     UI.pause.classList.toggle("hidden", newMode !== GAME_STATE.PAUSED);
     UI.levelComplete.classList.toggle("hidden", newMode !== GAME_STATE.LEVEL_COMPLETE);
@@ -704,7 +805,18 @@
     UI.touch.classList.toggle("hidden", !isTouchDevice || newMode !== GAME_STATE.PLAYING);
 
     if (newMode === GAME_STATE.LEVEL_COMPLETE) {
-      const collected = state.crystals.filter((c) => c.collected).length;
+      // Checkpoint Beacon
+    if (state.checkpoint) {
+      const cp = state.checkpoint;
+      ctx.fillStyle = "#64748b";
+      ctx.fillRect(cp.x - 3, cp.y - 38, 6, 38);
+      ctx.fillStyle = cp.activated ? "#34d399" : "#94a3b8";
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y - 42, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const collected = state.crystals.filter((c) => c.collected).length;
       UI.levelTitle.textContent = `${state.level.name} Cleared`;
       UI.levelStats.textContent = `Difficulty: ${state.level.difficulty.label} • Crystals: ${collected}/${state.crystals.length} • Score: ${state.score}`;
     } else if (newMode === GAME_STATE.GAME_OVER) {
@@ -716,6 +828,17 @@
 
   function updateHUD() {
     UI.level.textContent = `${state.levelIndex + 1} / ${LEVEL_CONFIGS.length}`;
+    // Checkpoint Beacon
+    if (state.checkpoint) {
+      const cp = state.checkpoint;
+      ctx.fillStyle = "#64748b";
+      ctx.fillRect(cp.x - 3, cp.y - 38, 6, 38);
+      ctx.fillStyle = cp.activated ? "#34d399" : "#94a3b8";
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y - 42, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     const collected = state.crystals.filter((c) => c.collected).length;
     const req = state.level ? state.level.objective.requiredCrystals : 0;
     UI.crystals.textContent = `${collected} / ${state.crystals.length} (Req ${req})`;
@@ -786,6 +909,8 @@
       player.vx = player.facing * 560;
       sfx.play("dash");
       particles.emit(player.x + player.w / 2, player.y + player.h / 2, "#5ce1e6", 14, 150);
+      achievements.dashCount += 1;
+      if (achievements.dashCount >= 5) achievements.unlock("dash_master");
     }
 
     if (player.dashTimer > 0) {
@@ -930,6 +1055,17 @@
         state.score += 100;
         sfx.play("crystal");
         particles.emit(c.x, c.y, "#5ce1e6", 12, 130);
+        achievements.unlock("first_crystal");
+      }
+    }
+
+    if (state.checkpoint && !state.checkpoint.activated) {
+      const cpBox = { x: state.checkpoint.x - 16, y: state.checkpoint.y - 44, w: 32, h: 44 };
+      if (aabb(player, cpBox)) {
+        state.checkpoint.activated = true;
+        sfx.play("crystal");
+        particles.emit(state.checkpoint.x, state.checkpoint.y - 24, "#34d399", 14, 120);
+        showNotice("Checkpoint Synchronized", 1.5);
       }
     }
 
@@ -940,7 +1076,18 @@
       h: 72
     };
     if (aabb(player, portalBox)) {
-      const collected = state.crystals.filter((c) => c.collected).length;
+      // Checkpoint Beacon
+    if (state.checkpoint) {
+      const cp = state.checkpoint;
+      ctx.fillStyle = "#64748b";
+      ctx.fillRect(cp.x - 3, cp.y - 38, 6, 38);
+      ctx.fillStyle = cp.activated ? "#34d399" : "#94a3b8";
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y - 42, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const collected = state.crystals.filter((c) => c.collected).length;
       const required = state.level.objective.requiredCrystals;
       if (collected < required) {
         showNotice(`Portal locked: collect ${required - collected} more Cryo-Crystal(s)!`, 1.4);
@@ -948,9 +1095,12 @@
         sfx.play("portal");
         state.score += 300;
         progression.recordLevelClear(state.level.id, state.score);
+        if (state.level.id === 1) achievements.unlock("sector_clear");
+        if (state.hearts === state.maxHearts) achievements.unlock("no_hit_clear");
         if (state.levelIndex + 1 < LEVEL_CONFIGS.length) {
           setMode(GAME_STATE.LEVEL_COMPLETE);
         } else {
+          achievements.unlock("glacier_conquered");
           setMode(GAME_STATE.VICTORY);
         }
         return;
@@ -998,6 +1148,21 @@
       ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    // Parallax Glacial Peaks
+    ctx.save();
+    ctx.fillStyle = "rgba(7, 20, 38, 0.55)";
+    const parallaxOffset = -(camera.x * 0.18) % 320;
+    ctx.beginPath();
+    ctx.moveTo(0, canvas.height);
+    for (let x = parallaxOffset - 320; x <= canvas.width + 320; x += 160) {
+      ctx.lineTo(x + 80, canvas.height - 190 - Math.sin(x * 0.01) * 35);
+      ctx.lineTo(x + 160, canvas.height - 80);
+    }
+    ctx.lineTo(canvas.width, canvas.height);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
 
     if (!state.level) return;
 
@@ -1063,6 +1228,17 @@
       ctx.fillStyle = "#fff1f2";
       const eyeX = e.dir > 0 ? e.x + e.w - 9 : e.x + 4;
       ctx.fillRect(eyeX, e.y + 7, 5, 5);
+    }
+
+    // Checkpoint Beacon
+    if (state.checkpoint) {
+      const cp = state.checkpoint;
+      ctx.fillStyle = "#64748b";
+      ctx.fillRect(cp.x - 3, cp.y - 38, 6, 38);
+      ctx.fillStyle = cp.activated ? "#34d399" : "#94a3b8";
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y - 42, 7, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     const collected = state.crystals.filter((c) => c.collected).length;
@@ -1148,8 +1324,15 @@
     sfx.init();
     state.score = 0;
     state.hearts = state.maxHearts;
-    loadLevel(0);
+    loadLevel(state.selectedStartIndex);
     setMode(GAME_STATE.PLAYING);
+  });
+
+  document.getElementById("btn-reset-save").addEventListener("click", () => {
+    progression.reset();
+    achievements.reset();
+    state.selectedStartIndex = 0;
+    renderSectorSelect();
   });
 
   document.getElementById("btn-resume").addEventListener("click", () => setMode(GAME_STATE.PLAYING));

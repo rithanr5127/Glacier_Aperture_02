@@ -467,10 +467,11 @@
 
     update(dt, target, worldW, worldH) {
       if (this.shake > 0) this.shake = Math.max(0, this.shake - dt);
-      const tx = Math.max(0, Math.min(worldW - this.vw, target.x - this.vw * 0.38));
+      const lookAhead = (target.facing || 1) * 45;
+      const tx = Math.max(0, Math.min(worldW - this.vw, target.x + lookAhead - this.vw * 0.38));
       const ty = Math.max(0, Math.min(worldH - this.vh, target.y - this.vh * 0.55));
-      this.x += (tx - this.x) * Math.min(1, dt * 8);
-      this.y += (ty - this.y) * Math.min(1, dt * 8);
+      this.x += (tx - this.x) * Math.min(1, dt * 7.5);
+      this.y += (ty - this.y) * Math.min(1, dt * 7.5);
     }
   }
 
@@ -583,6 +584,7 @@
     noticeText: "",
     irisFlash: 0,
     irisCooldown: 0,
+    entryFade: 0,
     captureRings: [],
     level: null,
     platforms: [],
@@ -666,6 +668,7 @@
     state.shadowHistory = [];
     state.shadowPos = null;
     state.irisFlash = 0;
+    state.entryFade = 0.5;
 
     state.platforms = def.platforms.map((p) => ({
       ...p, baseX: p.x, baseY: p.y, deltaX: 0, deltaY: 0,
@@ -850,6 +853,7 @@
     state.time += dt;
     if (state.noticeTimer > 0) state.noticeTimer = Math.max(0, state.noticeTimer - dt);
     if (state.irisFlash > 0) state.irisFlash = Math.max(0, state.irisFlash - dt);
+    if (state.entryFade > 0) state.entryFade = Math.max(0, state.entryFade - dt);
     if (state.irisCooldown > 0) state.irisCooldown = Math.max(0, state.irisCooldown - dt);
     state.captureRings = state.captureRings.filter((r) => {
       r.r += 90 * dt;
@@ -1425,9 +1429,13 @@
 
     ctx.restore();
 
-    // Iris Capture Flash
+    // Iris Capture Flash & Level Entry Fade
     if (state.irisFlash > 0) {
       ctx.fillStyle = `rgba(214, 246, 255, ${state.irisFlash * 1.4})`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    if (state.entryFade > 0) {
+      ctx.fillStyle = `rgba(4, 11, 22, ${state.entryFade * 1.6})`;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 

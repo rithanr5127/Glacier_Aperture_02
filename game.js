@@ -589,6 +589,23 @@
     invulnTimer: 0
   };
 
+  const PHYSICS = {
+    maxRunSpeed: 280,
+    groundAccel: 2100,
+    groundDecel: 2200,
+    iceAccel: 620,
+    iceDecel: 180,
+    airAccel: 1500,
+    airDecel: 600,
+    gravity: 1280,
+    fallGravityMult: 1.25,
+    maxFallSpeed: 740,
+    jumpVelocity: -500,
+    jumpCutMult: 0.52,
+    coyoteTime: 0.11,
+    jumpBufferTime: 0.12
+  };
+
   function aabb(a, b) {
     return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   }
@@ -619,6 +636,8 @@
       ...p,
       baseX: p.x,
       baseY: p.y,
+      deltaX: 0,
+      deltaY: 0,
       crumbleTimer: 0,
       broken: false,
       respawnTimer: 0
@@ -732,10 +751,16 @@
     if (player.dashCooldown > 0) player.dashCooldown = Math.max(0, player.dashCooldown - dt);
 
     for (const p of state.platforms) {
+      p.deltaX = 0;
+      p.deltaY = 0;
       if (p.type === "moving") {
         const phase = Math.sin(state.time * p.speed);
-        p.x = p.baseX + phase * (p.dx || 0);
-        p.y = p.baseY + phase * (p.dy || 0);
+        const nextX = p.baseX + phase * (p.dx || 0);
+        const nextY = p.baseY + phase * (p.dy || 0);
+        p.deltaX = nextX - p.x;
+        p.deltaY = nextY - p.y;
+        p.x = nextX;
+        p.y = nextY;
       } else if (p.type === "crumble") {
         if (p.broken) {
           p.respawnTimer -= dt;
@@ -770,38 +795,53 @@
       const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
       if (moveDir !== 0) player.facing = moveDir;
 
-      const maxSpeed = 260;
-      const accel = player.onIce ? 480 : 1900;
-      const friction = player.onIce ? 140 : 1700;
+      const accel = player.onGround
+        ? (player.onIce ? PHYSICS.iceAccel : PHYSICS.groundAccel)
+        : PHYSICS.airAccel;
+      const decel = player.onGround
+        ? (player.onIce ? PHYSICS.iceDecel : PHYSICS.groundDecel)
+        : PHYSICS.airDecel;
 
       if (moveDir !== 0) {
-        player.vx += moveDir * accel * dt;
-        if (Math.abs(player.vx) > maxSpeed) player.vx = moveDir * maxSpeed;
+        // Extra turn-around responsiveness when reversing direction
+        const reversing = Math.sign(player.vx) !== 0 && Math.sign(player.vx) !== moveDir;
+        const effectiveAccel = reversing ? accel * 1.45 : accel;
+        player.vx += moveDir * effectiveAccel * dt;
+        if (Math.abs(player.vx) > PHYSICS.maxRunSpeed) {
+          player.vx = moveDir * PHYSICS.maxRunSpeed;
+        }
       } else {
-        const drop = friction * dt;
+        const drop = decel * dt;
         if (Math.abs(player.vx) <= drop) player.vx = 0;
         else player.vx -= Math.sign(player.vx) * drop;
       }
 
-      player.vy += 1280 * dt;
-      if (player.vy > 720) player.vy = 720;
+      // Variable jump height: cut upward velocity if jump key is released early
+      if (!input.jumpHeld && player.vy < -140) {
+        player.vy *= Math.pow(PHYSICS.jumpCutMult, dt * 16);
+      }
+
+      // Gravity (slightly snappier when falling)
+      const grav = player.vy > 0 ? PHYSICS.gravity * PHYSICS.fallGravityMult : PHYSICS.gravity;
+      player.vy += grav * dt;
+      if (player.vy > PHYSICS.maxFallSpeed) player.vy = PHYSICS.maxFallSpeed;
     }
 
     if (input.consumeJump()) {
-      player.jumpBuffer = 0.12;
+      player.jumpBuffer = PHYSICS.jumpBufferTime;
     } else if (player.jumpBuffer > 0) {
       player.jumpBuffer -= dt;
     }
 
     if (player.onGround) {
-      player.coyoteTimer = 0.11;
+      player.coyoteTimer = PHYSICS.coyoteTime;
       player.jumpsLeft = 2;
     } else if (player.coyoteTimer > 0) {
       player.coyoteTimer -= dt;
     }
 
     if (player.jumpBuffer > 0 && (player.coyoteTimer > 0 || player.jumpsLeft > 0)) {
-      player.vy = -490;
+      player.vy = PHYSICS.jumpVelocity;
       player.onGround = false;
       player.coyoteTimer = 0;
       player.jumpBuffer = 0;
@@ -841,6 +881,10 @@
           player.vy = 0;
           player.onGround = true;
           player.onIce = p.type === "ice";
+          if (p.type === "moving") {
+            player.x += p.deltaX;
+            player.y += p.deltaY;
+          }
           if (p.type === "crumble" && p.crumbleTimer === 0) {
             p.crumbleTimer = state.level.difficulty.crumbleDelay;
           }

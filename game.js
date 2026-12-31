@@ -303,7 +303,17 @@
       this.irisPressed = false;
     }
 
+    reset() {
+      this.left = false;
+      this.right = false;
+      this.jumpPressed = false;
+      this.jumpHeld = false;
+      this.dashPressed = false;
+      this.irisPressed = false;
+    }
+
     bind(canvasEl, onPauseToggle, onMuteToggle, onAudioInit) {
+      window.addEventListener("blur", () => this.reset());
       window.addEventListener("keydown", (e) => {
         if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
           e.preventDefault();
@@ -774,6 +784,9 @@
   }
 
   function setMode(newMode) {
+    if (newMode !== GAME_STATE.PLAYING) {
+      input.reset();
+    }
     state.mode = newMode;
     UI.title.classList.toggle("hidden", newMode !== GAME_STATE.TITLE);
     UI.levels.classList.toggle("hidden", newMode !== GAME_STATE.LEVELS);

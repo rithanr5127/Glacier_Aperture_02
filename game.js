@@ -200,15 +200,14 @@
       id: 5,
       name: "AURORA CROWN",
       subtitle: "Medium–Hard • Trailing Shadow & Rotating Ice Gates",
-      difficulty: { label: "Medium–Hard", crumbleDelay: 0.55 },
+      difficulty: { label: "Medium–Hard", crumbleDelay: 0.7 },
       obstacles: {
         trailingShadow: true,
         crystalBarriers: [],
         fallingIcicles: [],
         iceGates: [
-          { x: 780, y: 300, length: 62, speed: 1.45, angle: 0 },
-          { x: 1520, y: 250, length: 64, speed: -1.6, angle: 0.8 },
-          { x: 2260, y: 200, length: 66, speed: 1.7, angle: 1.5 }
+          { x: 780, y: 300, length: 48, speed: 1.0, angle: 0 },
+          { x: 2260, y: 200, length: 48, speed: -1.0, angle: 0.8 }
         ]
       },
       environment: {

@@ -1330,28 +1330,7 @@
 
     // Articulated Player Character
     if (player.invulnTimer <= 0 || Math.floor(state.time * 18) % 2 === 0) {
-      ctx.save();
-      const squash = player.landSquash * 4;
-      ctx.translate(player.x + player.w / 2, player.y + player.h);
-      ctx.scale(1 + squash * 0.04, 1 - squash * 0.04);
-      // Legs
-      const stride = player.onGround && Math.abs(player.vx) > 20 ? Math.sin(player.walkCycle) * 5 : 0;
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(-8 + stride, -10, 6, 10);
-      ctx.fillRect(2 - stride, -10, 6, 10);
-      // Parka torso
-      ctx.fillStyle = player.dashTimer > 0 ? "#5ce1e6" : "#0284c7";
-      ctx.fillRect(-12, -28, 24, 20);
-      // Scarf
-      ctx.fillStyle = "#f43f5e";
-      ctx.fillRect(-10, -29, 20, 5);
-      // Hood & Visor
-      ctx.fillStyle = "#e0f2fe";
-      ctx.fillRect(-11, -40, 22, 13);
-      ctx.fillStyle = "#0f172a";
-      const vx = player.facing > 0 ? 0 : -10;
-      ctx.fillRect(vx, -36, 10, 5);
-      ctx.restore();
+      drawPlayer(ctx);
     }
 
     // Particles
@@ -1384,6 +1363,65 @@
       ctx.fillText(state.noticeText, canvas.width / 2, 78);
       ctx.restore();
     }
+  }
+
+  function drawPlayer(c) {
+    c.save();
+    const squash = player.landSquash * 0.14;
+    const isMoving = player.onGround && Math.abs(player.vx) > 15;
+    const speedRatio = Math.min(1, Math.abs(player.vx) / PHYSICS.maxRunSpeed);
+    const idleBob = !isMoving && player.onGround ? Math.sin(state.time * 3.2) * 1.2 : 0;
+    const lean = isMoving ? player.facing * speedRatio * 0.08 : 0;
+
+    c.translate(player.x + player.w / 2, player.y + player.h);
+    c.rotate(lean);
+    c.scale(1 + squash, 1 - squash);
+
+    // Flowing Scarf Tail
+    const scarfWave = Math.sin(state.time * 10) * (isMoving ? 3.5 : 1.2);
+    c.fillStyle = "#f43f5e";
+    c.beginPath();
+    c.moveTo(-player.facing * 6, -27 + idleBob);
+    c.lineTo(-player.facing * (15 + speedRatio * 7), -24 + scarfWave + idleBob);
+    c.lineTo(-player.facing * (13 + speedRatio * 5), -20 + scarfWave + idleBob);
+    c.lineTo(-player.facing * 5, -23 + idleBob);
+    c.closePath();
+    c.fill();
+
+    // Articulated Legs & Boots
+    const stride = isMoving ? Math.sin(player.walkCycle) * 5.5 : 0;
+    const airOffset = !player.onGround ? (player.vy < 0 ? -2 : 2) : 0;
+    c.fillStyle = "#0f172a";
+    c.fillRect(-8 + stride, -10 + airOffset, 6, 10 - Math.max(0, airOffset));
+    c.fillRect(2 - stride, -10 - airOffset * 0.5, 6, 10);
+    c.fillStyle = "#38bdf8";
+    c.fillRect(-8 + stride, -3, 6, 3);
+    c.fillRect(2 - stride, -3, 6, 3);
+
+    // Backpack
+    c.fillStyle = "#1e293b";
+    c.fillRect(-player.facing * 12 - 3, -27 + idleBob, 6, 15);
+
+    // Parka Torso & Fur Trim
+    c.fillStyle = player.dashTimer > 0 ? "#5ce1e6" : "#0284c7";
+    c.fillRect(-11, -28 + idleBob, 22, 19);
+    c.fillStyle = "#e0f2fe";
+    c.fillRect(-11, -12 + idleBob, 22, 3);
+
+    // Scarf Collar
+    c.fillStyle = "#f43f5e";
+    c.fillRect(-10, -29 + idleBob, 20, 4);
+
+    // Hood & Glowing Visor
+    c.fillStyle = "#e0f2fe";
+    c.fillRect(-11, -40 + idleBob, 22, 12);
+    c.fillStyle = "#0f172a";
+    const vx = player.facing > 0 ? -1 : -9;
+    c.fillRect(vx, -36 + idleBob, 10, 5);
+    c.fillStyle = state.irisFlash > 0 ? "#ffffff" : "#5ce1e6";
+    c.fillRect(vx + (player.facing > 0 ? 5 : 1), -35 + idleBob, 4, 3);
+
+    c.restore();
   }
 
   let lastTime = performance.now();

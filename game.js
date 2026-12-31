@@ -649,8 +649,8 @@
     returnMode: GAME_STATE.TITLE,
     levelIndex: 0,
     score: 0,
-    hearts: 3,
-    maxHearts: 3,
+    hearts: 5,
+    maxHearts: 5,
     time: 0,
     levelTime: 0,
     noticeTimer: 0,
@@ -1716,6 +1716,7 @@
   document.getElementById("btn-quit").addEventListener("click", () => setMode(GAME_STATE.TITLE));
 
   document.getElementById("btn-next-level").addEventListener("click", () => {
+    state.hearts = state.maxHearts;
     loadLevel(state.levelIndex + 1);
     setMode(GAME_STATE.PLAYING);
   });

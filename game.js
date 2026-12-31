@@ -394,6 +394,8 @@
       this.ctx = null;
       this.volume = volume;
       this.muted = muted;
+      this.ambienceGain = null;
+      this.ambienceStarted = false;
     }
 
     init() {
@@ -404,6 +406,40 @@
       if (this.ctx && this.ctx.state === "suspended") {
         this.ctx.resume();
       }
+      if (this.ctx && !this.ambienceStarted) {
+        this.startAmbience();
+      }
+    }
+
+    startAmbience() {
+      this.ambienceStarted = true;
+      const bufferSize = this.ctx.sampleRate * 2;
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
+      noise.loop = true;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 320;
+
+      this.ambienceGain = this.ctx.createGain();
+      this.ambienceGain.gain.value = 0;
+
+      noise.connect(filter);
+      filter.connect(this.ambienceGain);
+      this.ambienceGain.connect(this.ctx.destination);
+      noise.start();
+    }
+
+    setAmbienceActive(active) {
+      if (!this.ambienceGain || !this.ctx) return;
+      const target = active && !this.muted ? 0.035 * this.volume : 0;
+      this.ambienceGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.15);
     }
 
     play(type) {
@@ -456,6 +492,14 @@
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
         osc.start(now);
         osc.stop(now + 0.35);
+      } else if (type === "warning") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(310, now + 0.12);
+        gain.gain.setValueAtTime(0.1 * v, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.start(now);
+        osc.stop(now + 0.13);
       }
     }
   }
@@ -792,6 +836,7 @@
     if (newMode !== GAME_STATE.PLAYING) {
       input.reset();
     }
+    sfx.setAmbienceActive(newMode === GAME_STATE.PLAYING);
     state.mode = newMode;
     UI.title.classList.toggle("hidden", newMode !== GAME_STATE.TITLE);
     UI.levels.classList.toggle("hidden", newMode !== GAME_STATE.LEVELS);
@@ -1098,6 +1143,7 @@
         if (Math.abs((player.x + player.w / 2) - ic.x) < ic.triggerRange && player.y > ic.currentY) {
           ic.state = "warning";
           ic.timer = 0.45;
+          sfx.play("warning");
         }
       } else if (ic.state === "warning") {
         ic.timer -= dt;

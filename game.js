@@ -589,6 +589,7 @@
     fallingIcicles: [],
     iceGates: [],
     snow: [],
+    iceFragments: [],
     shadowHistory: [],
     shadowPos: null
   };
@@ -639,6 +640,18 @@
         r: 1 + Math.random() * 2.4,
         speed: (22 + Math.random() * 40) * speedMult,
         drift: (Math.random() - 0.5) * 22
+      });
+    }
+    state.iceFragments = [];
+    for (let i = 0; i < 14; i++) {
+      state.iceFragments.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: 3 + Math.random() * 4,
+        vx: -12 - Math.random() * 18,
+        vy: 6 + Math.random() * 10,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 1.4
       });
     }
   }
@@ -842,6 +855,14 @@
       if (s.x > canvas.width) s.x = 0;
     }
 
+    for (const f of state.iceFragments) {
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      f.rot += f.vRot * dt;
+      if (f.x < -10) f.x = canvas.width + 10;
+      if (f.y > canvas.height + 10) f.y = -10;
+    }
+
     if (state.mode !== GAME_STATE.PLAYING) return;
 
     state.levelTime += dt;
@@ -979,7 +1000,10 @@
           player.vy = 0;
           player.onGround = true;
           player.onIce = p.type === "ice";
-          if (!wasOnGround) player.landSquash = 1;
+          if (!wasOnGround) {
+            player.landSquash = 1;
+            particles.emit(player.x + player.w / 2, player.y + player.h, "#d6f6ff", 6, 70);
+          }
           if (p.type === "moving") {
             player.x += p.deltaX;
             player.y += p.deltaY;
@@ -1174,12 +1198,21 @@
     ctx.fillStyle = mist;
     ctx.fillRect(0, canvas.height - 160, canvas.width, 160);
 
-    // Snowfall
+    // Snowfall & Drifting Ice Fragments
     ctx.fillStyle = "rgba(224, 247, 255, 0.75)";
     for (const s of state.snow) {
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    ctx.fillStyle = "rgba(186, 230, 253, 0.28)";
+    for (const f of state.iceFragments) {
+      ctx.save();
+      ctx.translate(f.x, f.y);
+      ctx.rotate(f.rot);
+      ctx.fillRect(-f.size / 2, -f.size / 2, f.size, f.size);
+      ctx.restore();
     }
 
     if (!state.level) return;

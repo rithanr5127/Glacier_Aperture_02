@@ -250,11 +250,7 @@
     }
 
     load() {
-      try {
-        const raw = localStorage.getItem(PROGRESSION_KEY);
-        if (raw) return JSON.parse(raw);
-      } catch (_) {}
-      return {
+      const defaults = {
         unlockedLevel: 1,
         completedLevels: {},
         bestScores: {},
@@ -264,6 +260,24 @@
         volume: 0.7,
         muted: false
       };
+      try {
+        const raw = localStorage.getItem(PROGRESSION_KEY);
+        if (!raw) return defaults;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return defaults;
+        return {
+          unlockedLevel: Math.max(1, Math.min(LEVEL_CONFIGS.length, Number(parsed.unlockedLevel) || 1)),
+          completedLevels: parsed.completedLevels && typeof parsed.completedLevels === "object" ? parsed.completedLevels : {},
+          bestScores: parsed.bestScores && typeof parsed.bestScores === "object" ? parsed.bestScores : {},
+          bestTimes: parsed.bestTimes && typeof parsed.bestTimes === "object" ? parsed.bestTimes : {},
+          totalCaptures: Math.max(0, Number(parsed.totalCaptures) || 0),
+          achievements: parsed.achievements && typeof parsed.achievements === "object" ? parsed.achievements : {},
+          volume: typeof parsed.volume === "number" ? Math.max(0, Math.min(1, parsed.volume)) : 0.7,
+          muted: Boolean(parsed.muted)
+        };
+      } catch (_) {
+        return defaults;
+      }
     }
 
     save() {

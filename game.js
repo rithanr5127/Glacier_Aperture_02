@@ -780,9 +780,14 @@
     player.jumpsLeft = 2;
     player.dashTimer = 0;
     player.dashCooldown = 0;
-    player.invulnTimer = 1.1;
+    player.invulnTimer = 1.5;
     state.shadowHistory = [];
     state.shadowPos = null;
+    for (const ic of state.fallingIcicles) {
+      ic.currentY = ic.baseY;
+      ic.state = "idle";
+      ic.timer = 0;
+    }
     if (resetCamera) camera.reset();
   }
 

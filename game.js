@@ -1260,11 +1260,31 @@
       }
     }
 
-    // Silhouette Targets with Rotating Iris Shutter Blades
+    // Silhouette Targets with Rotating Iris Shutter Blades & Alignment Indicator
+    const pCenterX = player.x + player.w / 2;
+    const pCenterY = player.y + player.h / 2;
     for (const s of state.silhouettes) {
+      const inRange = !s.captured && Math.hypot(pCenterX - s.x, pCenterY - s.y) <= 75;
       ctx.save();
       ctx.translate(s.x, s.y);
-      ctx.strokeStyle = s.captured ? "#34d399" : "#5ce1e6";
+
+      // Outer optical alignment ring when player is in range
+      if (inRange) {
+        ctx.strokeStyle = "#fde047";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, 29 + Math.sin(state.time * 8) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#fef08a";
+        ctx.font = "700 10px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("E / CLICK", 0, -34);
+      }
+
+      ctx.strokeStyle = s.captured ? "#34d399" : (inRange ? "#fde047" : "#5ce1e6");
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(0, 0, 22, 0, Math.PI * 2);
@@ -1274,12 +1294,12 @@
       for (let i = 0; i < 6; i++) {
         const ang = s.bladeAngle + (i * Math.PI) / 3;
         ctx.beginPath();
-        ctx.moveTo(Math.cos(ang) * 10, Math.sin(ang) * 10);
+        ctx.moveTo(Math.cos(ang) * (s.captured ? 4 : 10), Math.sin(ang) * (s.captured ? 4 : 10));
         ctx.lineTo(Math.cos(ang + 0.45) * 20, Math.sin(ang + 0.45) * 20);
         ctx.stroke();
       }
 
-      ctx.fillStyle = s.captured ? "rgba(52, 211, 153, 0.25)" : "rgba(92, 225, 230, 0.22)";
+      ctx.fillStyle = s.captured ? "rgba(52, 211, 153, 0.28)" : (inRange ? "rgba(253, 224, 71, 0.22)" : "rgba(92, 225, 230, 0.2)");
       ctx.beginPath();
       ctx.arc(0, 0, 14, 0, Math.PI * 2);
       ctx.fill();

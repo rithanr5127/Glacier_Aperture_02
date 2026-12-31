@@ -582,6 +582,8 @@
     noticeTimer: 0,
     noticeText: "",
     irisFlash: 0,
+    irisCooldown: 0,
+    captureRings: [],
     level: null,
     platforms: [],
     silhouettes: [],
@@ -813,6 +815,8 @@
   }
 
   function attemptIrisCapture() {
+    if (state.irisCooldown > 0) return;
+    state.irisCooldown = 0.35;
     state.irisFlash = 0.22;
     let capturedAny = false;
     const px = player.x + player.w / 2;
@@ -829,12 +833,15 @@
         progression.save();
         progression.unlockAchievement("first_capture", showToast);
         sfx.play("capture");
-        particles.emit(s.x, s.y, "#5ce1e6", 20, 170);
+        particles.emit(s.x, s.y, "#34d399", 22, 180);
+        state.captureRings.push({ x: s.x, y: s.y, r: 16, life: 0.45 });
         showNotice(`Captured: ${s.label}! (+250)`, 1.8);
       }
     }
 
-    if (!capturedAny) {
+    if (capturedAny) {
+      updateHUD();
+    } else {
       sfx.play("dash");
     }
   }
@@ -843,6 +850,12 @@
     state.time += dt;
     if (state.noticeTimer > 0) state.noticeTimer = Math.max(0, state.noticeTimer - dt);
     if (state.irisFlash > 0) state.irisFlash = Math.max(0, state.irisFlash - dt);
+    if (state.irisCooldown > 0) state.irisCooldown = Math.max(0, state.irisCooldown - dt);
+    state.captureRings = state.captureRings.filter((r) => {
+      r.r += 90 * dt;
+      r.life -= dt;
+      return r.life > 0;
+    });
 
     for (const s of state.snow) {
       s.y += s.speed * dt;
@@ -1384,6 +1397,15 @@
     // Articulated Player Character
     if (player.invulnTimer <= 0 || Math.floor(state.time * 18) % 2 === 0) {
       drawPlayer(ctx);
+    }
+
+    // Capture Confirmation Rings
+    for (const r of state.captureRings) {
+      ctx.strokeStyle = `rgba(52, 211, 153, ${r.life * 2})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     // Particles

@@ -200,15 +200,15 @@
       id: 5,
       name: "AURORA CROWN",
       subtitle: "Medium–Hard • Trailing Shadow & Rotating Ice Gates",
-      difficulty: { label: "Medium–Hard", crumbleDelay: 0.45 },
+      difficulty: { label: "Medium–Hard", crumbleDelay: 0.55 },
       obstacles: {
         trailingShadow: true,
         crystalBarriers: [],
         fallingIcicles: [],
         iceGates: [
-          { x: 780, y: 300, length: 64, speed: 1.8, angle: 0 },
-          { x: 1520, y: 250, length: 68, speed: -2.0, angle: 0.8 },
-          { x: 2260, y: 200, length: 70, speed: 2.2, angle: 1.5 }
+          { x: 780, y: 300, length: 62, speed: 1.45, angle: 0 },
+          { x: 1520, y: 250, length: 64, speed: -1.6, angle: 0.8 },
+          { x: 2260, y: 200, length: 66, speed: 1.7, angle: 1.5 }
         ]
       },
       environment: {
@@ -1488,7 +1488,7 @@
       ctx.fill();
     }
 
-    // Rotating Ice Gates (L5)
+    // Rotating Ice Gates (L5) with glowing center hub
     for (const g of state.iceGates) {
       const x1 = g.x + Math.cos(g.angle) * g.length;
       const y1 = g.y + Math.sin(g.angle) * g.length;
@@ -1500,6 +1500,10 @@
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
       ctx.stroke();
+      ctx.fillStyle = "#fdf2f8";
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, 7, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     // Extraction Portal

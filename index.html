@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GLACIER APERTURE — 2D HTML5 Platformer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="gameCanvas" width="960" height="540" aria-label="Glacier Aperture Game Canvas"></canvas>
+
+    <!-- Top HUD -->
+    <div id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-left">
+        <div class="hud-pill">
+          <span class="hud-label">SECTOR</span>
+          <span id="hud-level" class="hud-value">1 / 3</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">CRYSTALS</span>
+          <span id="hud-crystals" class="hud-value">0 / 0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+      </div>
+      <div class="hud-right">
+        <div class="hud-pill">
+          <span class="hud-label">INTEGRITY</span>
+          <div id="hud-hearts" class="hearts" aria-label="Health"></div>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">APERTURE</span>
+          <div class="dash-bar"><div id="hud-dash" class="dash-fill"></div></div>
+        </div>
+        <button id="btn-mute" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-pause" class="icon-btn" title="Pause (P / Esc)" aria-label="Pause Game">⏸</button>
+      </div>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <div id="overlay-title" class="overlay">
+      <div class="panel">
+        <div class="badge">SECTOR ZERO // THERMAL BREACH</div>
+        <h1 class="game-title">GLACIER APERTURE</h1>
+        <p class="subtitle">
+          Navigate shifting ice shelves, phase through glacial hazards with your Aperture Dash,
+          collect cryo-crystals, and reach the extraction portal.
+        </p>
+        <div class="controls-grid">
+          <div class="control-item"><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd><span>Move</span></div>
+          <div class="control-item"><kbd>W</kbd> / <kbd>Space</kbd> / <kbd>↑</kbd><span>Jump (Double Jump)</span></div>
+          <div class="control-item"><kbd>Shift</kbd> / <kbd>K</kbd><span>Aperture Dash</span></div>
+          <div class="control-item"><kbd>P</kbd> / <kbd>Esc</kbd><span>Pause</span></div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-start" class="primary-btn">ENTER GLACIER</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="overlay-pause" class="overlay hidden">
+      <div class="panel compact">
+        <h2>SYSTEM PAUSED</h2>
+        <p class="subtitle">Cryo-suit stasis engaged.</p>
+        <div class="btn-row">
+          <button id="btn-resume" class="primary-btn">RESUME</button>
+          <button id="btn-restart-level" class="secondary-btn">RESTART SECTOR</button>
+          <button id="btn-quit" class="secondary-btn">TITLE SCREEN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Complete Overlay -->
+    <div id="overlay-level" class="overlay hidden">
+      <div class="panel compact">
+        <div class="badge">APERTURE SYNCHRONIZED</div>
+        <h2 id="level-complete-title">SECTOR CLEARED</h2>
+        <p id="level-complete-stats" class="subtitle"></p>
+        <div class="btn-row">
+          <button id="btn-next-level" class="primary-btn">NEXT SECTOR</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="overlay-gameover" class="overlay hidden">
+      <div class="panel compact">
+        <div class="badge danger">SUIT INTEGRITY LOST</div>
+        <h2>FROZEN IN THE ABYSS</h2>
+        <p id="gameover-stats" class="subtitle"></p>
+        <div class="btn-row">
+          <button id="btn-retry" class="primary-btn">RETRY SECTOR</button>
+          <button id="btn-gameover-title" class="secondary-btn">TITLE SCREEN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory Overlay -->
+    <div id="overlay-victory" class="overlay hidden">
+      <div class="panel">
+        <div class="badge">EXTRACTION COMPLETE</div>
+        <h1 class="game-title">GLACIER CONQUERED</h1>
+        <p id="victory-stats" class="subtitle"></p>
+        <div class="btn-row">
+          <button id="btn-play-again" class="primary-btn">PLAY AGAIN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile / Touch Controls -->
+    <div id="touch-controls" class="touch-controls hidden">
+      <div class="touch-left">
+        <button class="touch-btn" data-key="left" aria-label="Move Left">◀</button>
+        <button class="touch-btn" data-key="right" aria-label="Move Right">▶</button>
+      </div>
+      <div class="touch-right">
+        <button class="touch-btn accent" data-key="dash" aria-label="Aperture Dash">⚡</button>
+        <button class="touch-btn primary" data-key="jump" aria-label="Jump">▲</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1425,10 +1425,19 @@
   }
 
   let lastTime = performance.now();
+  let accumulator = 0;
+  const FIXED_DT = 1 / 120;
+
   function loop(now) {
-    const dt = Math.min(0.033, (now - lastTime) / 1000);
+    const frameDt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
-    update(dt);
+    accumulator += frameDt;
+
+    while (accumulator >= FIXED_DT) {
+      update(FIXED_DT);
+      accumulator -= FIXED_DT;
+    }
+
     render();
     requestAnimationFrame(loop);
   }

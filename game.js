@@ -1101,7 +1101,7 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const env = state.level ? state.level.environment : LEVEL_CONFIGS[0].environment;
 
-    // Sky
+    // Sky & Atmospheric Horizon Glow
     const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
     sky.addColorStop(0, env.skyTop);
     sky.addColorStop(0.55, env.skyMid);
@@ -1109,7 +1109,7 @@
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Aurora
+    // Aurora Borealis Ribbons
     ctx.save();
     ctx.globalAlpha = 0.24;
     const aurora = ctx.createLinearGradient(0, 30, canvas.width, 190);
@@ -1128,17 +1128,51 @@
     ctx.fill();
     ctx.restore();
 
-    // Parallax Mountain Ranges
-    ctx.fillStyle = "rgba(12, 32, 58, 0.7)";
+    // Layer 1: Distant Frozen Mountain Ranges (0.12x parallax)
+    ctx.fillStyle = "rgba(10, 26, 48, 0.78)";
     ctx.beginPath();
     ctx.moveTo(0, canvas.height);
-    for (let x = 0; x <= canvas.width + 120; x += 120) {
-      const peak = 290 + Math.sin(x * 0.012 + 1.4) * 55;
-      ctx.lineTo(x - (camera.x * 0.12) % 120, peak);
+    const mOffset = (camera.x * 0.12) % 160;
+    for (let x = -160; x <= canvas.width + 160; x += 80) {
+      const peak = 270 + Math.sin((x + mOffset) * 0.015 + 1.2) * 58 + Math.cos((x + mOffset) * 0.03) * 18;
+      ctx.lineTo(x - mOffset, peak);
     }
     ctx.lineTo(canvas.width, canvas.height);
     ctx.closePath();
     ctx.fill();
+
+    // Layer 2: Mid-Ground Glaciers & Crystal Cave Formations (0.28x parallax)
+    ctx.fillStyle = "rgba(18, 46, 78, 0.62)";
+    ctx.beginPath();
+    ctx.moveTo(0, canvas.height);
+    const gOffset = (camera.x * 0.28) % 200;
+    for (let x = -200; x <= canvas.width + 200; x += 100) {
+      const ridge = 355 + Math.sin((x + gOffset) * 0.02 + 2.5) * 42;
+      ctx.lineTo(x - gOffset, ridge);
+    }
+    ctx.lineTo(canvas.width, canvas.height);
+    ctx.closePath();
+    ctx.fill();
+
+    // Hanging Crystal Cave Icicles in upper background
+    ctx.fillStyle = "rgba(125, 226, 255, 0.12)";
+    const cOffset = (camera.x * 0.2) % 180;
+    for (let x = -180; x <= canvas.width + 180; x += 180) {
+      const cx = x - cOffset;
+      ctx.beginPath();
+      ctx.moveTo(cx, 0);
+      ctx.lineTo(cx + 35, 0);
+      ctx.lineTo(cx + 17, 52 + Math.sin(x * 0.1) * 16);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Atmospheric Horizon Mist
+    const mist = ctx.createLinearGradient(0, canvas.height - 160, 0, canvas.height);
+    mist.addColorStop(0, "rgba(186, 230, 253, 0)");
+    mist.addColorStop(1, "rgba(186, 230, 253, 0.12)");
+    ctx.fillStyle = mist;
+    ctx.fillRect(0, canvas.height - 160, canvas.width, 160);
 
     // Snowfall
     ctx.fillStyle = "rgba(224, 247, 255, 0.75)";
@@ -1155,27 +1189,41 @@
     const shakeY = camera.shake > 0 ? (Math.random() - 0.5) * 10 : 0;
     ctx.translate(-camera.x + shakeX, -camera.y + shakeY);
 
-    // Platforms with crystalline trim
+    // Platforms with crystalline facets, snow caps & reflections
     for (const p of state.platforms) {
       if (p.broken) continue;
+      // Subtle drop shadow for depth
+      ctx.fillStyle = "rgba(2, 8, 18, 0.35)";
+      ctx.fillRect(p.x + 3, p.y + 4, p.w, p.h);
+
       if (p.type === "ice") {
         ctx.fillStyle = "#67e8f9";
         ctx.fillRect(p.x, p.y, p.w, p.h);
         ctx.fillStyle = "#ecfeff";
         ctx.fillRect(p.x, p.y, p.w, 6);
+        // Specular ice reflection streak
+        ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+        ctx.fillRect(p.x + 8, p.y + 9, Math.max(12, p.w - 16), 3);
       } else if (p.type === "moving") {
         ctx.fillStyle = "#38bdf8";
         ctx.fillRect(p.x, p.y, p.w, p.h);
-        ctx.strokeStyle = "#e0f2fe";
+        ctx.fillStyle = "#e0f2fe";
+        ctx.fillRect(p.x, p.y, p.w, 4);
+        ctx.strokeStyle = "#bae6fd";
         ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2);
       } else if (p.type === "crumble") {
         ctx.fillStyle = p.crumbleTimer > 0 ? "#fca5a5" : "#94a3b8";
         ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
+        ctx.fillRect(p.x, p.y, p.w, 4);
       } else {
         ctx.fillStyle = env.solidColor;
         ctx.fillRect(p.x, p.y, p.w, p.h);
         ctx.fillStyle = env.solidTrim;
         ctx.fillRect(p.x, p.y, p.w, 6);
+        // Crystalline facet highlight
+        ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+        ctx.fillRect(p.x + 6, p.y + 10, Math.max(10, p.w - 12), 4);
       }
     }
 

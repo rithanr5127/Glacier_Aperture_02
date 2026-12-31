@@ -584,6 +584,7 @@
     noticeText: "",
     irisFlash: 0,
     irisCooldown: 0,
+    damageFlash: 0,
     entryFade: 0,
     captureRings: [],
     level: null,
@@ -715,6 +716,7 @@
   function hurtPlayer() {
     if (player.invulnTimer > 0 || player.dashTimer > 0) return;
     state.hearts -= 1;
+    state.damageFlash = 0.28;
     camera.triggerShake(0.26);
     sfx.play("hurt");
     particles.emit(player.x + player.w / 2, player.y + player.h / 2, "#ff5c7a", 18, 180);
@@ -804,7 +806,9 @@
   function updateHUD() {
     UI.level.textContent = `${state.levelIndex + 1} / ${LEVEL_CONFIGS.length}`;
     const captured = state.silhouettes.filter((s) => s.captured).length;
-    UI.captures.textContent = `${captured} / ${state.silhouettes.length}`;
+    const total = state.silhouettes.length;
+    UI.captures.textContent = captured >= total ? `${captured} / ${total} ✓` : `${captured} / ${total}`;
+    UI.captures.style.color = captured >= total ? "#34d399" : "";
     UI.time.textContent = formatTime(state.levelTime);
     UI.score.textContent = String(state.score);
     UI.hearts.innerHTML = "";
@@ -854,6 +858,7 @@
     if (state.noticeTimer > 0) state.noticeTimer = Math.max(0, state.noticeTimer - dt);
     if (state.irisFlash > 0) state.irisFlash = Math.max(0, state.irisFlash - dt);
     if (state.entryFade > 0) state.entryFade = Math.max(0, state.entryFade - dt);
+    if (state.damageFlash > 0) state.damageFlash = Math.max(0, state.damageFlash - dt);
     if (state.irisCooldown > 0) state.irisCooldown = Math.max(0, state.irisCooldown - dt);
     state.captureRings = state.captureRings.filter((r) => {
       r.r += 90 * dt;
@@ -1432,6 +1437,10 @@
     // Iris Capture Flash & Level Entry Fade
     if (state.irisFlash > 0) {
       ctx.fillStyle = `rgba(214, 246, 255, ${state.irisFlash * 1.4})`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    if (state.damageFlash > 0) {
+      ctx.fillStyle = `rgba(255, 92, 122, ${state.damageFlash * 0.9})`;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
     if (state.entryFade > 0) {

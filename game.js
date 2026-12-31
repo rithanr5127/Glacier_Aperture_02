@@ -1065,10 +1065,16 @@
       }
     }
 
-    // Obstacle 3: Falling Icicles (Level 4)
+    // Obstacle 3: Falling Icicles (Level 4) with 0.45s warning shake
     for (const ic of state.fallingIcicles) {
       if (ic.state === "idle") {
         if (Math.abs((player.x + player.w / 2) - ic.x) < ic.triggerRange && player.y > ic.currentY) {
+          ic.state = "warning";
+          ic.timer = 0.45;
+        }
+      } else if (ic.state === "warning") {
+        ic.timer -= dt;
+        if (ic.timer <= 0) {
           ic.state = "falling";
         }
       } else if (ic.state === "falling") {
@@ -1349,11 +1355,12 @@
     // Falling Icicles (L4)
     for (const ic of state.fallingIcicles) {
       if (ic.state === "respawn") continue;
-      ctx.fillStyle = "#bae6fd";
+      const shakeOffset = ic.state === "warning" ? Math.sin(state.time * 55) * 3 : 0;
+      ctx.fillStyle = ic.state === "warning" ? "#fda4af" : "#bae6fd";
       ctx.beginPath();
-      ctx.moveTo(ic.x - ic.w / 2, ic.currentY);
-      ctx.lineTo(ic.x + ic.w / 2, ic.currentY);
-      ctx.lineTo(ic.x, ic.currentY + ic.h);
+      ctx.moveTo(ic.x - ic.w / 2 + shakeOffset, ic.currentY);
+      ctx.lineTo(ic.x + ic.w / 2 + shakeOffset, ic.currentY);
+      ctx.lineTo(ic.x + shakeOffset, ic.currentY + ic.h);
       ctx.closePath();
       ctx.fill();
     }

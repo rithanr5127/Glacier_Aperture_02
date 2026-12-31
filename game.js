@@ -1732,6 +1732,15 @@
     loadLevel(state.levelIndex);
     setMode(GAME_STATE.PLAYING);
   });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Enter" && state.mode === GAME_STATE.GAME_OVER) {
+      e.preventDefault();
+      state.hearts = state.maxHearts;
+      loadLevel(state.levelIndex);
+      setMode(GAME_STATE.PLAYING);
+    }
+  });
   document.getElementById("btn-gameover-title").addEventListener("click", () => setMode(GAME_STATE.TITLE));
 
   document.getElementById("btn-play-again").addEventListener("click", () => {

@@ -493,6 +493,7 @@ kbd {
   display: grid;
   place-items: center;
   touch-action: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .touch-btn.primary {
@@ -512,5 +513,10 @@ kbd {
   }
   .panel {
     padding: 18px;
+  }
+  .touch-btn {
+    width: 48px;
+    height: 48px;
+    font-size: 17px;
   }
 }

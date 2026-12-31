@@ -361,6 +361,11 @@
           if (key === "left") this.left = false;
           if (key === "right") this.right = false;
         });
+        btn.addEventListener("touchcancel", (e) => {
+          e.preventDefault();
+          if (key === "left") this.left = false;
+          if (key === "right") this.right = false;
+        });
       });
     }
 

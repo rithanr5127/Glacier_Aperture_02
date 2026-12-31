@@ -534,8 +534,8 @@
       this.shake = 0;
     }
 
-    triggerShake(dur = 0.25) {
-      this.shake = Math.max(this.shake, dur);
+    triggerShake() {
+      this.shake = 0;
     }
 
     update(dt, target, worldW, worldH) {
@@ -1360,9 +1360,7 @@
     if (!state.level) return;
 
     ctx.save();
-    const shakeX = camera.shake > 0 ? (Math.random() - 0.5) * 10 : 0;
-    const shakeY = camera.shake > 0 ? (Math.random() - 0.5) * 10 : 0;
-    ctx.translate(-camera.x + shakeX, -camera.y + shakeY);
+    ctx.translate(-Math.round(camera.x), -Math.round(camera.y));
 
     // Platforms with crystalline facets, snow caps & reflections
     for (const p of state.platforms) {

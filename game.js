@@ -880,22 +880,58 @@
     }
   }
 
+  const lastHud = {
+    level: "",
+    captures: "",
+    time: "",
+    score: "",
+    hearts: -1,
+    dashPct: -1
+  };
+
   function updateHUD() {
-    UI.level.textContent = `${state.levelIndex + 1} / ${LEVEL_CONFIGS.length}`;
+    const levelText = `${state.levelIndex + 1} / ${LEVEL_CONFIGS.length}`;
+    if (lastHud.level !== levelText) {
+      lastHud.level = levelText;
+      UI.level.textContent = levelText;
+    }
+
     const captured = state.silhouettes.filter((s) => s.captured).length;
     const total = state.silhouettes.length;
-    UI.captures.textContent = captured >= total ? `${captured} / ${total} ✓` : `${captured} / ${total}`;
-    UI.captures.style.color = captured >= total ? "#34d399" : "";
-    UI.time.textContent = formatTime(state.levelTime);
-    UI.score.textContent = String(state.score);
-    UI.hearts.innerHTML = "";
-    for (let i = 0; i < state.maxHearts; i++) {
-      const span = document.createElement("span");
-      span.textContent = i < state.hearts ? "🩵" : "🖤";
-      UI.hearts.appendChild(span);
+    const capText = captured >= total ? `${captured} / ${total} ✓` : `${captured} / ${total}`;
+    if (lastHud.captures !== capText) {
+      lastHud.captures = capText;
+      UI.captures.textContent = capText;
+      UI.captures.style.color = captured >= total ? "#34d399" : "";
     }
-    const dashPct = Math.max(0, Math.min(1, 1 - player.dashCooldown / 1.1)) * 100;
-    UI.iris.style.width = `${dashPct}%`;
+
+    const timeText = formatTime(state.levelTime);
+    if (lastHud.time !== timeText) {
+      lastHud.time = timeText;
+      UI.time.textContent = timeText;
+    }
+
+    const scoreText = String(state.score);
+    if (lastHud.score !== scoreText) {
+      lastHud.score = scoreText;
+      UI.score.textContent = scoreText;
+    }
+
+    if (lastHud.hearts !== state.hearts) {
+      lastHud.hearts = state.hearts;
+      UI.hearts.innerHTML = "";
+      for (let i = 0; i < state.maxHearts; i++) {
+        const span = document.createElement("span");
+        span.textContent = i < state.hearts ? "🩵" : "🖤";
+        UI.hearts.appendChild(span);
+      }
+    }
+
+    const dashPct = Math.round(Math.max(0, Math.min(1, 1 - player.dashCooldown / 1.1)) * 100);
+    if (lastHud.dashPct !== dashPct) {
+      lastHud.dashPct = dashPct;
+      UI.iris.style.width = `${dashPct}%`;
+    }
   }
 
   function attemptIrisCapture() {
